@@ -22,12 +22,63 @@ Demo plates (full frames side by side, then a 2x zoom on the centre):
 
 10-second split-screen videos (H.264, 1440x1080, no audio, under 10 MB): [The Skeleton Dance](demos/the-skeleton-dance-1929.mp4) · [The Cookie Carnival](demos/the-cookie-carnival-1935.mp4).
 
-## Requirements
+## Installation
 
-- [FFmpeg](https://ffmpeg.org/) and ffprobe in the `PATH` (with `hevc_nvenc` for NVIDIA encoding, or use `-Encoder libx265`).
-- [Video2X 6.x](https://github.com/k4yt3x/video2x/releases) for `-Mode AI` (uses Vulkan: NVIDIA, AMD or Intel GPU). Put it in the `PATH` or pass `-Video2X C:\path\to\video2x.exe`.
-- PowerShell 5.1 (Windows) or PowerShell 7 (Windows, Linux, macOS).
+Tested on Windows 11 with an NVIDIA RTX 5080. What you need:
 
+- [FFmpeg](https://ffmpeg.org/) with ffprobe.
+- [Video2X 6.x](https://github.com/k4yt3x/video2x/releases) for `-Mode AI`. It runs on any Vulkan GPU (NVIDIA, AMD, Intel) and ships with the Real-ESRGAN models: nothing else to download.
+- PowerShell 5.1 (already in Windows) or PowerShell 7.
+- An up-to-date graphics driver. NVIDIA cards encode with `hevc_nvenc`; for anything else, add `-Encoder libx265` to the commands.
+
+**1. Git, FFmpeg and the Visual C++ runtime** (in PowerShell):
+
+```powershell
+winget install --id Git.Git -e
+winget install --id Gyan.FFmpeg -e
+winget install --id Microsoft.VCRedist.2015+.x64 -e
+```
+
+**2. Video2X** (188 MB), extracted to `C:\video2x` and added to your user `PATH`:
+
+```powershell
+curl.exe -L -o "$env:TEMP\video2x.zip" https://github.com/k4yt3x/video2x/releases/download/6.4.0/video2x-windows-amd64.zip
+Expand-Archive "$env:TEMP\video2x.zip" -DestinationPath C:\video2x
+[Environment]::SetEnvironmentVariable('Path', [Environment]::GetEnvironmentVariable('Path', 'User') + ';C:\video2x', 'User')
+```
+
+**3. Close PowerShell, open a new window** (so it sees the new `PATH`), then check:
+
+```powershell
+ffmpeg -version
+video2x --version
+video2x --list-devices
+```
+
+The last command lists your GPUs. If the right one is not number 0, pass its number to `upscale.ps1` with `-Gpu`.
+
+**4. The scripts:**
+
+```powershell
+git clone https://github.com/stylersnico/cartoon-upscale.git
+cd cartoon-upscale
+Set-ExecutionPolicy -Scope Process Bypass
+```
+
+The last line allows scripts in this window only: run it again in each new window, or your system may refuse to start them.
+
+**5. Check that everything works** with the two sample films (430 MB):
+
+```powershell
+mkdir originals
+curl.exe -L -o originals\the-skeleton-dance-1929-original.mkv https://github.com/stylersnico/cartoon-upscale/releases/download/originals/the-skeleton-dance-1929-original.mkv
+curl.exe -L -o originals\the-cookie-carnival-1935-original.mkv https://github.com/stylersnico/cartoon-upscale/releases/download/originals/the-cookie-carnival-1935-original.mkv
+.\example.ps1
+```
+
+Without an NVIDIA card, run `.\example.ps1 -Encoder libx265`. The comparisons land in `example\compare\` and should look like the demos above.
+
+On Linux, Video2X ships as an AppImage and PowerShell 7 can run the scripts, but I have not tested it.
 ## Usage
 
 ```powershell
@@ -67,12 +118,7 @@ The output is resumable: finished files are skipped and a `.part` file is only r
 
 ## Reproduce the demos
 
-1. Download `the-skeleton-dance-1929-original.mkv` (black and white) and `the-cookie-carnival-1935-original.mkv` (colour) from the [originals release](../../releases/tag/originals) into `originals\`. They are the original SD files (720x576) re-encoded to x265 at their original resolution and pixel aspect ratio, with no crop, deinterlacing or filter, and the original soundtrack only. Opening and closing title cards are not included.
-2. Run:
-
-```powershell
-.\example.ps1
-```
+Step 5 of the [installation](#installation) runs the whole test. The two files of the [originals release](../../releases/tag/originals), one black and white and one in colour, are the original SD files (720x576) re-encoded to x265 at their original resolution and pixel aspect ratio, with no crop, deinterlacing or filter, and the original soundtrack only. Opening and closing title cards are not included.
 
 For each film, a 16-second clip is cut without re-encoding, upscaled in `Classic` and `AI` mode, then compared. Results land in `example\compare\` (MP4, GIF and PNG plate): they are the files in `demos\`.
 
