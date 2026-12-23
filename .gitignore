@@ -1,0 +1,5 @@
+*.mkv
+*.part
+*.log
+_failures.txt
+
