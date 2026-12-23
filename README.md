@@ -42,10 +42,13 @@ winget install --id Microsoft.VCRedist.2015+.x64 -e
 **2. Video2X** (188 MB), extracted to `C:\video2x` and added to your user `PATH`:
 
 ```powershell
-curl.exe -L -o "$env:TEMP\video2x.zip" https://github.com/k4yt3x/video2x/releases/download/6.4.0/video2x-windows-amd64.zip
-Expand-Archive "$env:TEMP\video2x.zip" -DestinationPath C:\video2x
+$ProgressPreference = 'SilentlyContinue'
+Invoke-WebRequest -Uri https://github.com/k4yt3x/video2x/releases/download/6.4.0/video2x-windows-amd64.zip -OutFile "$env:TEMP\video2x.zip" -UseBasicParsing
+Expand-Archive -Path "$env:TEMP\video2x.zip" -DestinationPath C:\video2x
 [Environment]::SetEnvironmentVariable('Path', [Environment]::GetEnvironmentVariable('Path', 'User') + ';C:\video2x', 'User')
 ```
+
+`$ProgressPreference` hides the progress bar, which makes downloads very slow in PowerShell 5.1.
 
 **3. Close PowerShell, open a new window** (so it sees the new `PATH`), then check:
 
@@ -61,7 +64,7 @@ The last command lists your GPUs. If the right one is not number 0, pass its num
 
 ```powershell
 git clone https://github.com/stylersnico/cartoon-upscale.git
-cd cartoon-upscale
+Set-Location cartoon-upscale
 Set-ExecutionPolicy -Scope Process Bypass
 ```
 
@@ -70,9 +73,10 @@ The last line allows scripts in this window only: run it again in each new windo
 **5. Check that everything works** with the two sample films (430 MB):
 
 ```powershell
-mkdir originals
-curl.exe -L -o originals\the-skeleton-dance-1929-original.mkv https://github.com/stylersnico/cartoon-upscale/releases/download/originals/the-skeleton-dance-1929-original.mkv
-curl.exe -L -o originals\the-cookie-carnival-1935-original.mkv https://github.com/stylersnico/cartoon-upscale/releases/download/originals/the-cookie-carnival-1935-original.mkv
+$ProgressPreference = 'SilentlyContinue'
+New-Item -ItemType Directory -Force originals
+Invoke-WebRequest -Uri https://github.com/stylersnico/cartoon-upscale/releases/download/originals/the-skeleton-dance-1929-original.mkv -OutFile originals\the-skeleton-dance-1929-original.mkv -UseBasicParsing
+Invoke-WebRequest -Uri https://github.com/stylersnico/cartoon-upscale/releases/download/originals/the-cookie-carnival-1935-original.mkv -OutFile originals\the-cookie-carnival-1935-original.mkv -UseBasicParsing
 .\example.ps1
 ```
 
